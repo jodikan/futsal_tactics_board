@@ -19,13 +19,21 @@ export function cleanUrl(input){
  return u.href.length<=2048?u.href:null;
  }catch{return null;}
 }
+export function normalizeParts(tab,value){
+ const options=choicesFor(tab);
+ return [...new Set(Array.isArray(value)?value:[value])].filter(x=>options.includes(x));
+}
+export function sameParts(a,b){
+ return a.length===b.length&&a.every(x=>b.includes(x));
+}
 export function parseRows(raw){
  if(raw===null)return [];
  const value=JSON.parse(raw);
  if(!Array.isArray(value))throw new Error('invalid collection');
  return value.flatMap(row=>{
-  if(!row||typeof row.id!=='string'||!Object.hasOwn(tabs,row.tab)||!choicesFor(row.tab).includes(row.part)||typeof row.summary!=='string')return [];
-  const url=cleanUrl(row.url);return url?[{...row,url,summary:row.summary.slice(0,500)}]:[];
+  if(!row||typeof row.id!=='string'||!Object.hasOwn(tabs,row.tab)||typeof row.summary!=='string')return [];
+  const parts=normalizeParts(row.tab,row.parts??row.part);
+  const url=cleanUrl(row.url);return url&&parts.length?[{...row,part:parts[0],parts,url,summary:row.summary.slice(0,500)}]:[];
  });
 }
 export function readRows(store){return parseRows(store.getItem(key));}

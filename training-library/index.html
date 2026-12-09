@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4f3f9"><meta name="robots" content="noindex,nofollow">
 <link rel="apple-touch-icon" href="icon.png?v=4"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=7"><script type="module" src="library.js?v=7"></script><title>개인운동 보관함</title>
+<link rel="stylesheet" href="style.css?v=8"><script type="module" src="library.js?v=8"></script><title>개인운동 보관함</title>
 </head><body data-mode="personal"><main>
 <header class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="11" fill="#251e3c"/><path d="M7 18h5l3-7 5 12 3-6h4" fill="none" stroke="#dccdff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>개인운동 보관함</strong></header>
 <section class="intro"><div class="hero-copy"><p class="eyebrow" id="mode-kicker">나의 운동 도감</p><h1 id="mode-title">개인운동<br>보관함</h1><p class="lede" id="mode-intro">풋살과 운동 영상을<br>훈련 유형별로 모아두세요.</p></div><img class="anatomy" id="cover-art" src="court.svg" alt="" width="285" height="240"></section>
@@ -18,9 +18,8 @@
 <div class="card-heading"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8m-4-4h8"/></svg></span><h2 id="form-title">풋살 영상 추가</h2></div>
 <form id="entry" novalidate>
 <label for="part-trigger" id="part-label">구분 <span class="field-hint required">(필수)</span></label>
-<select required id="part" name="part" hidden></select>
 <button type="button" id="part-trigger" class="part-trigger" aria-haspopup="dialog" aria-controls="part-picker" aria-expanded="false"><span id="part-value">부위를 선택하세요</span><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<dialog id="part-picker" class="part-picker" aria-labelledby="picker-title"><div class="picker-head"><h3 id="picker-title">부위 선택</h3><button type="button" class="picker-close" id="picker-close" aria-label="선택 목록 닫기">×</button></div><ul id="part-options" class="part-options"></ul></dialog>
+<dialog id="part-picker" class="part-picker" aria-labelledby="picker-title"><div class="picker-head"><h3 id="picker-title">부위 선택</h3><button type="button" class="picker-close" id="picker-close" aria-label="선택 목록 닫기">×</button></div><ul id="part-options" class="part-options"></ul><div class="picker-footer"><span id="picker-count" aria-live="polite">0개 선택</span><button type="button" id="picker-apply" class="primary">선택 적용</button></div></dialog>
 <label for="summary"><span id="summary-title">풋살 영상 내용 요약</span> <span class="field-hint muted">(선택)</span></label>
 <textarea id="summary" name="summary" rows="2" maxlength="500" placeholder="나중에 기억하고 싶은 내용"></textarea>
 <label for="url">URL <span class="field-hint required">(필수)</span></label>

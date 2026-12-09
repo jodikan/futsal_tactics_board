@@ -1,20 +1,30 @@
-import {tabs,modes,choicesFor,cleanUrl,readRows,writeRows,domain} from './model.mjs?v=5';
+import {tabs,modes,choicesFor,normalizeParts,sameParts,cleanUrl,readRows,writeRows,domain} from './model.mjs?v=8';
 const $=id=>document.getElementById(id);
-const form=$('entry'),part=$('part'),summary=$('summary'),url=$('url'),filter=$('filter');
+const form=$('entry'),summary=$('summary'),url=$('url'),filter=$('filter');
 const trigger=$('part-trigger'), picker=$('part-picker'), menu=$('part-options');
 const tabButtons=[...document.querySelectorAll('[role=tab]')];
 const mode='personal'; let tab='futsal', edit=null, rows=[], storageError=false;
 const filters=Object.fromEntries(Object.keys(tabs).map(key=>[key,''])), drafts=new Map();
 
 const option=(value,text)=>new Option(text,value);
+let chosen=[], pending=new Set();
 function syncPicker(){
- $('part-value').textContent=part.value||part.options[0]?.text||'부위를 선택하세요';
- menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===part.value)));
+ const placeholder=tab==='futsal'?'훈련 유형을 선택하세요':'부위를 선택하세요';
+ const v=$('part-value');
+ v.textContent=chosen.length>2?chosen.slice(0,2).join(' · ')+' 외 '+(chosen.length-2)+'개':chosen.join(' · ')||placeholder;
+ trigger.setAttribute('aria-label','구분 (필수): '+(chosen.join(', ')||placeholder));
+}
+function paintPicker(){
+ menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(pending.has(b.dataset.value))));
+ $('picker-count').textContent=pending.size+'개 선택';
 }
 trigger.addEventListener('click',()=>{
  if(picker.open)return;
- picker.showModal();trigger.setAttribute('aria-expanded','true');
+ pending=new Set(chosen);paintPicker();picker.showModal();trigger.setAttribute('aria-expanded','true');
  (menu.querySelector('[aria-pressed=true]')||menu.querySelector('button'))?.focus();
+});
+$('picker-apply').addEventListener('click',()=>{
+ chosen=normalizeParts(tab,[...pending]);syncPicker();clear();picker.close();
 });
 $('picker-close').addEventListener('click',()=>picker.close());
 picker.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});});
@@ -30,14 +40,12 @@ menu.addEventListener('keydown',e=>{
 });
 function options(){
  const skill=tab==='futsal',name=skill?'유형':'부위';
- part.replaceChildren(option('',skill?'훈련 유형을 선택하세요':'부위를 선택하세요'));
- part.options[0].disabled=true;
  filter.replaceChildren(option('',skill?'모든 유형':'모든 부위'));
  menu.replaceChildren();$('picker-title').textContent=skill?'훈련 유형 선택':'부위 선택';
  for(const n of choicesFor(tab)){
-   part.add(option(n,n));filter.add(option(n,n));
-   const li=document.createElement('li'), b=button(n,()=>{part.value=n;syncPicker();clear();picker.close();});
-   b.className='picker-option';b.dataset.value=n;li.append(b);menu.append(li);
+   filter.add(option(n,n));
+   const li=document.createElement('li'), b=button(n,()=>{if(pending.has(n))pending.delete(n);else pending.add(n);paintPicker();});
+   b.className='picker-option';b.setAttribute('aria-label',n);b.dataset.value=n;li.append(b);menu.append(li);
  }
  syncPicker();
  $('filter-label').textContent=name+' 필터';filter.setAttribute('aria-label',name+' 필터');
@@ -55,9 +63,9 @@ function alertText(s,node){
 }
 function clear(){for(const i of [trigger,url])i.removeAttribute('aria-describedby');alertText('');}
 function announce(s){$('notice').textContent=s;}
-function current(){return {part:part.value,summary:summary.value,url:url.value,edit};}
+function current(){return {parts:[...chosen],summary:summary.value,url:url.value,edit};}
 function setDraft(d){
- part.value=d?.part||'';syncPicker();summary.value=d?.summary||'';url.value=d?.url||'';edit=d?.edit||null;
+ chosen=normalizeParts(tab,d?.parts??d?.part);syncPicker();summary.value=d?.summary||'';url.value=d?.url||'';edit=d?.edit||null;
  $('save').textContent=edit?'변경 저장':'영상 저장';$('cancel').hidden=!edit;
  $('form-title').textContent=tabs[tab].label+(edit?' 영상 편집':' 영상 추가');
  clear();if(storageError)alertText('이 브라우저에서 보관함을 읽을 수 없어요. 일반 모드에서 사이트 데이터 설정을 확인해 주세요.');
@@ -69,7 +77,8 @@ function store(next){
 }
 function row(entry,preset=false){
  const li=el('li','video'), heading=el('div','video-top');
- heading.append(el('span','pill',entry.part),el('span','source',domain(entry.url)));li.append(heading);
+ for(const name of entry.parts??[entry.part])heading.append(el('span','pill',name));
+ heading.append(el('span','source',domain(entry.url)));li.append(heading);
  if(preset)li.append(el('h3','',entry.title));
  if(entry.summary)li.append(el('p','description',entry.summary));
  const actions=el('div','row-actions');actions.append(link(entry.url,preset?'원본 영상 열기':'영상 열기'));
@@ -86,7 +95,7 @@ function row(entry,preset=false){
  li.append(actions);return li;
 }
 function render(){
- const all=rows.filter(r=>r.tab===tab), displayed=all.filter(r=>!filter.value||r.part===filter.value);
+ const all=rows.filter(r=>r.tab===tab), displayed=all.filter(r=>!filter.value||r.parts.includes(filter.value));
  $('total').textContent=String(all.length);
  $('videos').replaceChildren(...displayed.map(r=>row(r)));
  $('empty').hidden=displayed.length>0;
@@ -115,16 +124,16 @@ filter.addEventListener('change',()=>{filters[tab]=filter.value;render();});
 $('cancel').addEventListener('click',()=>{setDraft();trigger.focus();});
 form.addEventListener('submit',e=>{
  e.preventDefault();clear();
- if(!choicesFor(tab).includes(part.value))return alertText(tab==='futsal'?'구분에서 풋살 훈련 유형을 선택해 주세요.':'구분에서 부위를 선택해 주세요.',trigger);
+ if(!chosen.length)return alertText(tab==='futsal'?'구분에서 풋살 훈련 유형을 선택해 주세요.':'구분에서 부위를 선택해 주세요.',trigger);
  const address=cleanUrl(url.value);
  if(!address)return alertText('https:// 또는 http://로 시작하는 영상 주소를 붙여넣어 주세요.',url);
  read();
  const prior=edit&&rows.find(r=>r.id===edit&&r.tab===tab);
  if(edit&&!prior)return alertText('편집할 영상을 찾을 수 없어요. 편집 취소 후 다시 열어 주세요.');
- if(rows.some(r=>r.id!==edit&&r.tab===tab&&r.part===part.value&&r.url===address))return alertText('이 구분에 이미 저장한 영상이에요.',url);
- const entry={id:prior?.id||crypto.randomUUID(),tab,part:part.value,summary:summary.value.trim().slice(0,500),url:address};
+ if(rows.some(r=>r.id!==edit&&r.tab===tab&&sameParts(r.parts,chosen)&&r.url===address))return alertText('이 구분에 이미 저장한 영상이에요.',url);
+ const entry={id:prior?.id||crypto.randomUUID(),tab,part:chosen[0],parts:[...chosen],summary:summary.value.trim().slice(0,500),url:address};
  if(!store(prior?rows.map(r=>r===prior?entry:r):[entry,...rows]))return;
- if(filter.value&&filter.value!==entry.part)filter.value=filters[tab]='';
+ if(filter.value&&!entry.parts.includes(filter.value))filter.value=filters[tab]='';
  setDraft();render();announce(prior?'변경 내용을 저장했어요.':'영상을 저장했어요.');
 });
 window.addEventListener('storage',()=>{read();render();});
