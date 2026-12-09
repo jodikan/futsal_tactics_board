@@ -1,0 +1,17 @@
+{
+  "name": "개인운동 보관함",
+  "short_name": "개인운동",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#f4f3f9",
+  "background_color": "#f4f3f9",
+  "icons": [
+    {
+      "src": "icon.png?v=4",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
